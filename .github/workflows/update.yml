@@ -19,6 +19,15 @@ permissions:
   contents: write
   pull-requests: write
 
+env:
+  # Pinned upstream rather than nixpkgs#nix-update: 1.16.0 reads the flake
+  # through `nix flake metadata`, which since Nix 2.35 no longer copies a clean
+  # git tree to the store. Every update then dies with "opening file
+  # /nix/store/...-source: No such file or directory" on a fresh runner, as of
+  # 2026-11-24 (fixed in 1.17.0 by Mic92/nix-update@dcef4fdd).
+  # Revert to nixpkgs#nix-update once nixpkgs-weekly ships >= 1.17.0.
+  NIX_UPDATE: github:Mic92/nix-update/v1.17.0
+
 jobs:
   update-keka:
     # keka.meta.platforms is darwin-only — nix-update --build needs a darwin
@@ -51,7 +60,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          nix run nixpkgs#nix-update -- keka --flake --build
+          nix run "$NIX_UPDATE" -- keka --flake --build
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -118,7 +127,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          nix run nixpkgs#nix-update -- hipixel --flake --build
+          nix run "$NIX_UPDATE" -- hipixel --flake --build
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -174,7 +183,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          nix run nixpkgs#nix-update -- mist --flake --build
+          nix run "$NIX_UPDATE" -- mist --flake --build
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -240,7 +249,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          nix run nixpkgs#nix-update -- cmux --flake --build --use-github-releases --version-regex '^v(\d+\.\d+\.\d+)$'
+          nix run "$NIX_UPDATE" -- cmux --flake --build --use-github-releases --version-regex '^v(\d+\.\d+\.\d+)$'
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
