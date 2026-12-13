@@ -21,7 +21,6 @@
           keka = pkgs.callPackage ./pkgs/keka/package.nix { };
           hipixel = pkgs.callPackage ./pkgs/hipixel/package.nix { };
           mist = pkgs.callPackage ./pkgs/mist/package.nix { };
-          cmux = pkgs.callPackage ./pkgs/cmux/package.nix { };
         });
     };
 }

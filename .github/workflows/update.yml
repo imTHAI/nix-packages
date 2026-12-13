@@ -225,72 +225,6 @@ jobs:
           payload=$(jq -n --arg content "$content" '{content: $content}')
           curl -sf -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
 
-  update-cmux:
-    runs-on: macos-latest
-    outputs:
-      changed: ${{ steps.nix-update.outputs.changed }}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: DeterminateSystems/nix-installer-action@v23
-
-      # Upstream publishes far more than stable GUI releases on
-      # manaflow-ai/cmux: pr<N>-regression-<hash> test builds (no macOS
-      # asset attached, which is what made nix-update 404 on 2026-08-25),
-      # a rolling `nightly` tag, and separate `cmux-tui-vX.Y.Z` releases
-      # for a different artifact — all pushed frequently enough that they
-      # flood the last ~10 entries of the releases.atom feed nix-update
-      # reads by default, burying the actual `vX.Y.Z` GUI releases.
-      # --use-github-releases switches to the paginated Releases API
-      # (up to 1000 entries) so real releases stay reachable, and
-      # --version-regex restricts candidates to `vX.Y.Z` tags so the
-      # test/nightly/tui ones are never picked even when they're newest.
-      - name: Run nix-update
-        id: nix-update
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          nix run "$NIX_UPDATE" -- cmux --flake --build --use-github-releases --version-regex '^v(\d+\.\d+\.\d+)$'
-          if git diff --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Update README version
-        if: steps.nix-update.outputs.changed == 'true'
-        run: |
-          NEW_VERSION=$(grep -m1 'version = ' pkgs/cmux/package.nix | grep -o '"[^"]*"' | tr -d '"')
-          sed -i '' "/pkgs\/cmux/s/\`[0-9][0-9.]*\`/\`${NEW_VERSION}\`/" README.md
-
-      - uses: peter-evans/create-pull-request@v8
-        if: steps.nix-update.outputs.changed == 'true'
-        id: cpr
-        with:
-          commit-message: "cmux: automated version bump"
-          title: "cmux: automated version bump"
-          branch: auto-update-cmux
-          delete-branch: true
-          body: |
-            Opened automatically by the `update.yml` workflow — `nix-update` detected
-            a newer cmux release upstream, bumped `version`/`hash` and verified the
-            build succeeds.
-
-      - name: Merge PR
-        if: steps.nix-update.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh pr merge --squash --delete-branch "${{ steps.cpr.outputs.pull-request-number }}"
-
-      - name: Report to Discord
-        if: failure()
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          content="❌ **nix-packages: cmux update check failed** — see [run details]($RUN_URL)"
-          payload=$(jq -n --arg content "$content" '{content: $content}')
-          curl -sf -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
-
   # Pushes/merges made with the built-in GITHUB_TOKEN deliberately don't
   # trigger other workflows (GitHub's anti-recursion rule) — so the merges
   # above land on master but never fire flakehub-publish-auto.yml's
@@ -303,13 +237,12 @@ jobs:
   # can end up permanently invisible behind an old tag. See
   # flakehub-publish-auto.yml for the full story.
   flakehub-publish:
-    needs: [update-keka, update-hipixel, update-mist, update-cmux]
+    needs: [update-keka, update-hipixel, update-mist]
     if: |
       always() &&
       (needs.update-keka.outputs.changed == 'true' ||
        needs.update-hipixel.outputs.changed == 'true' ||
-       needs.update-mist.outputs.changed == 'true' ||
-       needs.update-cmux.outputs.changed == 'true')
+       needs.update-mist.outputs.changed == 'true')
     runs-on: ubuntu-latest
     permissions:
       id-token: write

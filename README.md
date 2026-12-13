@@ -14,7 +14,9 @@ Rather than pile up local overlay overrides or wait on someone else's schedule, 
 | [`keka`](./pkgs/keka) | `1.6.8` | [`1.6.0`](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ke/keka/package.nix) | several patch releases behind, no auto-update mechanism upstream |
 | [`hipixel`](./pkgs/hipixel) | `0.4.3` | not in nixpkgs | niche macOS-only app, not worth the nixpkgs review cycle |
 | [`mist`](./pkgs/mist) | `0.40` | [`0.30`](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/mi/mist/package.nix) | several releases behind, no auto-update mechanism upstream |
-| [`cmux`](./pkgs/cmux) | `0.65.2` | not in nixpkgs | frequent releases, macOS-only, no nixpkgs packaging yet |
+
+> [!note]
+> `cmux` was removed in December 2026: it is now packaged in nixpkgs as [`cmux`](https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/cm/cmux). Switch to `pkgs.cmux`.
 
 ## 🚀 Usage
 
